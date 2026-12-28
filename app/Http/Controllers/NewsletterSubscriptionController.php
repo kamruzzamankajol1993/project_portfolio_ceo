@@ -11,6 +11,11 @@ class NewsletterSubscriptionController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
+        if (! (bool) HomepageSetting::getValue('newsletter_enabled', false)) {
+            // Keep the endpoint closed as well as hiding the public form.
+            return back()->with('newsletter_success', 'Newsletter subscriptions are currently paused.');
+        }
+
         // Honeypot field: silently accept bot submissions without storing them.
         if ($request->filled('website')) {
             return back()->with('newsletter_success', 'Thank you for subscribing.');

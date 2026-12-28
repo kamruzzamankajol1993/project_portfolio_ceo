@@ -39,6 +39,8 @@ class ProfileController extends Controller
                 $query->where('status', 'published');
             } elseif ($status === 'draft') {
                 $query->where('status', 'draft')->whereDoesntHave('versions', fn ($builder) => $builder->where('review_status', ProfileVersion::PENDING));
+            } elseif ($status === 'inactive') {
+                $query->where('status', 'inactive');
             }
         }
         if ($request->filled('search')) {
@@ -56,6 +58,7 @@ class ProfileController extends Controller
             'published' => Profile::where('status', 'published')->count(),
             'pending' => ProfileVersion::where('review_status', ProfileVersion::PENDING)->count(),
             'drafts' => ProfileVersion::whereIn('review_status', [ProfileVersion::DRAFT, 'changes_requested'])->count(),
+            'inactive' => Profile::where('status', 'inactive')->count(),
         ];
 
         return view('admin.profiles.index', compact('profiles', 'stats'));
@@ -317,6 +320,90 @@ class ProfileController extends Controller
         ])->orderByDesc('version_number')->get();
 
         return view('admin.profiles.history', compact('profile', 'versions'));
+    }
+
+    public function trash(Request $request): View
+    {
+        $query = Profile::onlyTrashed()->with([
+            'publishedVersion.personalDetails',
+            'publishedVersion.companyDetails',
+            'createdByCustomer',
+        ]);
+
+        if ($request->filled('type') && in_array($request->type, [Profile::TYPE_PERSONAL, Profile::TYPE_COMPANY], true)) {
+            $query->where('profile_type', $request->type);
+        }
+
+        if ($request->filled('search')) {
+            $term = trim($request->string('search')->toString());
+            $query->where(function ($builder) use ($term): void {
+                $builder->where('slug', 'like', "%{$term}%")
+                    ->orWhereHas('publishedVersion.personalDetails', fn ($details) => $details->where('full_name', 'like', "%{$term}%"))
+                    ->orWhereHas('publishedVersion.companyDetails', fn ($details) => $details->where('company_name', 'like', "%{$term}%"));
+            });
+        }
+
+        $profiles = $query->latest('deleted_at')->paginate(20)->withQueryString();
+
+        return view('admin.profiles.trash', compact('profiles'));
+    }
+
+    public function toggleStatus(Profile $profile): RedirectResponse
+    {
+        abort_if($profile->latestVersion?->review_status === ProfileVersion::PENDING, 422, 'Review the pending submission before changing this profile status.');
+
+        if ($profile->status === 'inactive') {
+            $profile->forceFill([
+                'status' => $profile->published_version_id ? 'published' : 'draft',
+            ])->save();
+            $message = 'Profile activated successfully.';
+        } else {
+            $profile->forceFill(['status' => 'inactive'])->save();
+            $message = 'Profile marked as inactive and removed from the public website.';
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function destroy(Profile $profile): RedirectResponse
+    {
+        $profile->delete();
+
+        return back()->with('success', 'Profile moved to trash. You can restore it from the Profile Trash page.');
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'profile_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'profile_ids.*' => ['required', 'integer', 'distinct', Rule::exists('profiles', 'id')],
+        ]);
+
+        $deletedCount = Profile::whereKey(array_map('intval', $data['profile_ids']))->delete();
+
+        return back()->with('success', $deletedCount . ' profile(s) moved to trash.');
+    }
+
+    public function restore(string $profile): RedirectResponse
+    {
+        $trashedProfile = Profile::onlyTrashed()->where('slug', $profile)->firstOrFail();
+        $trashedProfile->restore();
+
+        return back()->with('success', 'Profile restored successfully.');
+    }
+
+    public function bulkRestore(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'profile_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'profile_ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+
+        $restoredCount = Profile::onlyTrashed()
+            ->whereKey(array_map('intval', $data['profile_ids']))
+            ->restore();
+
+        return back()->with('success', $restoredCount . ' profile(s) restored successfully.');
     }
 
     private function rules(string $profileType, ?Profile $profile = null): array

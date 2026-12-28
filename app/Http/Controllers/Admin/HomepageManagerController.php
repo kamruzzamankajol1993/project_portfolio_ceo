@@ -67,7 +67,7 @@ class HomepageManagerController extends Controller
         ]);
 
         $newsletterSettings = $this->settingsForGroup('footer_newsletter', [
-            'newsletter_enabled' => true,
+            'newsletter_enabled' => false,
             'newsletter_label' => 'STAY IN THE LOOP',
             'newsletter_title' => 'Ideas worth exploring.',
             'newsletter_description' => 'Get the latest stories and updates from :site_name.',

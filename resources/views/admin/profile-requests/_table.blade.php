@@ -32,22 +32,25 @@
                         @endif
                     </td>
                     <td class="actions-cell">
-                        @if($profileRequest->status === 'pending' && $profileRequest->customer?->isActive())
-                            <div class="d-flex justify-content-end gap-2">
+                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.profile-requests.show', $profileRequest) }}"><i class="bi bi-eye"></i> Review</a>
+                        @if($profileRequest->status === 'pending')
+                            @if($profileRequest->customer?->isActive())
                                 <form method="post" action="{{ route('admin.profile-requests.approve', $profileRequest) }}" data-confirm="Approve this profile creation request?" data-confirm-button="Approve request">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-success">Approve</button>
                                 </form>
-                                <form method="post" action="{{ route('admin.profile-requests.reject', $profileRequest) }}" data-confirm="Decline this profile creation request?" data-confirm-button="Decline request">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-                                </form>
-                            </div>
-                        @elseif($profileRequest->status === 'pending')
-                            <span class="text-muted small">Customer account not active</span>
+                            @else
+                                <span class="text-muted small align-self-center">Approve requires active account</span>
+                            @endif
+                            <form method="post" action="{{ route('admin.profile-requests.reject', $profileRequest) }}" data-confirm="Decline this profile creation request?" data-confirm-button="Decline request">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                            </form>
                         @else
-                            <span class="text-muted small">Reviewed</span>
+                            <span class="text-muted small align-self-center">Reviewed</span>
                         @endif
+                        </div>
                     </td>
                 </tr>
             @empty

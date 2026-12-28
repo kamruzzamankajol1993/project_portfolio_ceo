@@ -98,7 +98,7 @@
 
 <h2 class="settings-title"><i class="bi bi-envelope-paper"></i> Footer Newsletter</h2>
 <div class="form-grid">
-  <label class="checkrow wide"><input type="hidden" name="newsletter_enabled" value="0"><input type="checkbox" name="newsletter_enabled" value="1" @checked(old('newsletter_enabled', $newsletterSettings['newsletter_enabled'] ?? true))> Show newsletter signup in the website footer</label>
+  <label class="checkrow wide"><input type="hidden" name="newsletter_enabled" value="0"><input type="checkbox" name="newsletter_enabled" value="1" @checked(old('newsletter_enabled', $newsletterSettings['newsletter_enabled'] ?? false))> Show newsletter signup in the website footer</label>
   <label>Eyebrow label<input class="form-control" type="text" name="newsletter_label" maxlength="100" value="{{ old('newsletter_label', $newsletterSettings['newsletter_label'] ?? 'STAY IN THE LOOP') }}"></label>
   <label>Heading<input class="form-control" type="text" name="newsletter_title" maxlength="180" value="{{ old('newsletter_title', $newsletterSettings['newsletter_title'] ?? 'Ideas worth exploring.') }}"></label>
   <label class="wide">Description<textarea class="form-control" name="newsletter_description" rows="2" maxlength="500">{{ old('newsletter_description', $newsletterSettings['newsletter_description'] ?? 'Get the latest stories and updates from :site_name.') }}</textarea><small class="form-hint">Use :site_name to insert your website name.</small></label>

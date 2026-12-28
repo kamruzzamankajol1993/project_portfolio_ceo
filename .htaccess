@@ -5,6 +5,17 @@
 
     RewriteEngine On
 
+    # Block MediaWiki-style bot URLs (/index.php?title=Special:...) before PHP runs.
+    # THE_REQUEST is the original request line, so internal rewrites to index.php are unaffected.
+    RewriteCond %{THE_REQUEST} \s/+index\.php\? [NC]
+    RewriteRule ^ - [G,L]
+
+    # Block private files and folders
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+    RewriteRule (^|/)(artisan|error_log|composer\.(json|lock)|package\.json|phpunit\.xml|vite\.config\.js)$ - [F,L,NC]
+    RewriteRule \.(sql|log|zip|bak)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

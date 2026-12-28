@@ -21,7 +21,7 @@
             <div class="footer-col footer-subscribe-col">
                     <h6>{{ $newsletterSettings['newsletter_label'] ?? 'Stay Updated' }}</h6>
                     <p>{{ $newsletterSettings['newsletter_description'] ?? 'Get the latest profiles and updates.' }}</p>
-                    @if($newsletterSettings['newsletter_enabled'] ?? true)
+                    @if($newsletterSettings['newsletter_enabled'] ?? false)
                         @if(session('newsletter_success'))<p class="small text-success" role="status">{{ session('newsletter_success') }}</p>@endif
                         <form class="footer-subscribe" data-server-form method="post" action="{{ route('newsletter.subscribe') }}">
                             @csrf

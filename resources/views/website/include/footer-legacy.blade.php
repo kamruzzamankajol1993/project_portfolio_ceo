@@ -15,7 +15,7 @@
   <div class="footer-column"><h3>Explore</h3><a href="{{ route('site.profiles.index') }}">All Profiles</a><a href="{{ route('site.entrepreneurs.index') }}">Entrepreneurs</a><a href="{{ route('site.companies.index') }}">Companies</a><a href="{{ route('blog.index') }}">Blog &amp; insights</a></div>
   <div class="footer-column"><h3>Company</h3><a href="{{ route('site.about-us') }}">About Us</a><a href="{{ route('site.contact-us') }}">Contact Us</a><a href="{{ route('site.contact-us') }}">Corrections</a></div>
   <div class="footer-column"><h3>Information</h3><a href="{{ route('site.privacy') }}">Privacy Policy</a><a href="{{ route('site.terms') }}">Terms &amp; Conditions</a><a href="{{ route('blog.index') }}">Latest articles</a></div>
-  @if($newsletterSettings['newsletter_enabled'] ?? true)
+  @if($newsletterSettings['newsletter_enabled'] ?? false)
     <div class="footer-newsletter">
       <span class="footer-newsletter-label">{{ $newsletterSettings['newsletter_label'] ?? 'STAY IN THE LOOP' }}</span>
       <h3>{{ $newsletterSettings['newsletter_title'] ?? 'Ideas worth exploring.' }}</h3>

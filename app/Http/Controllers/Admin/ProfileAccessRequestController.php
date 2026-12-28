@@ -41,6 +41,13 @@ class ProfileAccessRequestController extends Controller
         ));
     }
 
+    public function show(ProfileAccessRequest $profileRequest): View
+    {
+        $profileRequest->load(['customer', 'reviewedByAdmin']);
+
+        return view('admin.profile-requests.show', compact('profileRequest'));
+    }
+
     public function approve(ProfileAccessRequest $profileRequest): RedirectResponse
     {
         DB::transaction(function () use ($profileRequest): void {

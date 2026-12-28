@@ -6,7 +6,6 @@ use App\Models\HomepageSetting;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
@@ -19,15 +18,22 @@ class AppServiceProvider extends ServiceProvider
             $defaults = ['site_name' => 'CEOWiki'];
 
             try {
-                if (!Schema::hasTable('site_settings')) {
-                    return new SiteSetting($defaults);
-                }
-
                 return SiteSetting::current();
             } catch (Throwable $exception) {
                 report($exception);
 
                 return new SiteSetting($defaults);
+            }
+        });
+
+        // Loaded once per request and shared by every website.* view.
+        $this->app->singleton('homepage.settings', function (): array {
+            try {
+                return HomepageSetting::cachedGroups();
+            } catch (Throwable $exception) {
+                report($exception);
+
+                return [];
             }
         });
     }
@@ -41,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('website.*', function ($view): void {
+            $homepageSettings = $this->app->make('homepage.settings');
             $siteName = app('site.settings')->site_name ?: 'CEOWiki';
             $defaults = [
                 'announcement_enabled' => true,
@@ -52,18 +59,8 @@ class AppServiceProvider extends ServiceProvider
                 'announcement_button_url' => '/customer-register',
             ];
 
-            try {
-                if (Schema::hasTable('homepage_settings')) {
-                    $stored = HomepageSetting::query()
-                        ->where('group_key', 'website_header')
-                        ->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])
-                        ->all();
-                    $defaults = array_merge($defaults, $stored);
-                }
-            } catch (Throwable $exception) {
-                report($exception);
-            }
+            $stored = $homepageSettings['website_header'] ?? [];
+            $defaults = array_merge($defaults, $stored);
 
             foreach ($defaults as $key => $value) {
                 if ($value === null) {
@@ -123,33 +120,16 @@ class AppServiceProvider extends ServiceProvider
                 'submit_button_url' => '/customer-register',
             ];
 
-            try {
-                if (Schema::hasTable('homepage_settings')) {
-                    $heroStored = HomepageSetting::query()
-                        ->where('group_key', 'homepage_hero')
-                        ->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])
-                        ->all();
-                    $searchStored = HomepageSetting::query()
-                        ->where('group_key', 'website_search')
-                        ->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])
-                        ->all();
-                    $statisticsStored = HomepageSetting::query()->where('group_key', 'homepage_statistics')->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])->all();
-                    $whyStored = HomepageSetting::query()->where('group_key', 'homepage_why')->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])->all();
-                    $submitStored = HomepageSetting::query()->where('group_key', 'homepage_submit')->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])->all();
-                    $heroDefaults = array_merge($heroDefaults, $heroStored);
-                    $searchDefaults = array_merge($searchDefaults, $searchStored);
-                    $statisticsDefaults = array_replace($statisticsDefaults, array_filter($statisticsStored, fn ($value) => $value !== null));
-                    $whyDefaults = array_replace($whyDefaults, array_filter($whyStored, fn ($value) => $value !== null));
-                    $submitDefaults = array_replace($submitDefaults, array_filter($submitStored, fn ($value) => $value !== null));
-                }
-            } catch (Throwable $exception) {
-                report($exception);
-            }
+            $heroStored = $homepageSettings['homepage_hero'] ?? [];
+            $searchStored = $homepageSettings['website_search'] ?? [];
+            $statisticsStored = $homepageSettings['homepage_statistics'] ?? [];
+            $whyStored = $homepageSettings['homepage_why'] ?? [];
+            $submitStored = $homepageSettings['homepage_submit'] ?? [];
+            $heroDefaults = array_merge($heroDefaults, $heroStored);
+            $searchDefaults = array_merge($searchDefaults, $searchStored);
+            $statisticsDefaults = array_replace($statisticsDefaults, array_filter($statisticsStored, fn ($value) => $value !== null));
+            $whyDefaults = array_replace($whyDefaults, array_filter($whyStored, fn ($value) => $value !== null));
+            $submitDefaults = array_replace($submitDefaults, array_filter($submitStored, fn ($value) => $value !== null));
 
             foreach ($heroDefaults as $key => $value) {
                 if ($value === null) {
@@ -189,7 +169,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('submitSettings', $submitDefaults);
 
             $newsletterDefaults = [
-                'newsletter_enabled' => true,
+                'newsletter_enabled' => false,
                 'newsletter_label' => 'STAY IN THE LOOP',
                 'newsletter_title' => 'Ideas worth exploring.',
                 'newsletter_description' => 'Get the latest stories and updates from :site_name.',
@@ -198,22 +178,12 @@ class AppServiceProvider extends ServiceProvider
                 'newsletter_success_message' => 'Thank you for subscribing to our newsletter.',
             ];
 
-            try {
-                if (Schema::hasTable('homepage_settings')) {
-                    $newsletterStored = HomepageSetting::query()
-                        ->where('group_key', 'footer_newsletter')
-                        ->get()
-                        ->mapWithKeys(fn (HomepageSetting $setting) => [$setting->setting_key => $setting->value])
-                        ->all();
+            $newsletterStored = $homepageSettings['footer_newsletter'] ?? [];
 
-                    $newsletterDefaults = array_replace($newsletterDefaults, array_filter(
-                        $newsletterStored,
-                        fn ($value) => $value !== null
-                    ));
-                }
-            } catch (Throwable $exception) {
-                report($exception);
-            }
+            $newsletterDefaults = array_replace($newsletterDefaults, array_filter(
+                $newsletterStored,
+                fn ($value) => $value !== null
+            ));
 
             $newsletterDefaults['newsletter_description'] = str_replace(
                 ':site_name',
